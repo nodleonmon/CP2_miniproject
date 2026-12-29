@@ -1,0 +1,121 @@
+{
+    "students": {
+        "B1223": {
+            "name": "Aiman",
+            "registered": "2026-12-29"
+        },
+        "B1245": {
+            "name": "Hanif",
+            "registered": "2026-12-29"
+        },
+        "B1220": {
+            "name": "Izarif",
+            "registered": "2026-12-29"
+        },
+        "B1221": {
+            "name": "Zul",
+            "registered": "2026-12-30"
+        },
+        "B1222": {
+            "name": "Izarif",
+            "registered": "2026-12-29"
+        },
+        "B1244": {
+            "name": "Lan",
+            "registered": "2026-12-29"
+        },
+        "B1000": {
+            "name": "Liam",
+            "registered": "2026-12-29"
+        }
+    },
+    "attendance": {
+        "2026-12-24 GENERAL": {
+            "present": [
+                "B1245"
+            ],
+            "new": []
+        },
+        "2026-12-25 GENERAL": {
+            "present": [
+                "B1245"
+            ],
+            "new": []
+        },
+        "2026-12-26 GENERAL": {
+            "present": [
+                "B1245"
+            ],
+            "new": []
+        },
+        "2026-12-27 GENERAL": {
+            "present": [
+                "B1223"
+            ],
+            "new": []
+        },
+        "2026-12-28 GENERAL": {
+            "present": [
+                "B1245",
+                "B1223"
+            ],
+            "new": []
+        },
+        "2026-12-29 GENERAL": {
+            "present": [
+                "B1222",
+                "B1245"
+            ],
+            "new": [
+                "B1222"
+            ]
+        },
+        "2026-12-30 GENERAL": {
+            "present": [
+                "B1220",
+                "B1221",
+                "B1223",
+                "B1245"
+            ],
+            "new": []
+        },
+        "2026-12-29 BERR1233": {
+            "present": [
+                "B1244"
+            ],
+            "new": []
+        }
+    },
+    "reminders": {
+        "B1223": []
+    },
+    "classes": {
+        "GENERAL": {
+            "schedule": [],
+            "students": {
+                "B1245": "2026-12-24",
+                "B1223": "2026-12-27",
+                "B1222": "2026-12-29",
+                "B1220": "2026-12-29",
+                "B1221": "2026-12-30",
+                "B1000": "2026-12-29"
+            }
+        },
+        "BERR1222": {
+            "schedule": [],
+            "students": {
+                "B1244": "2026-12-29"
+            }
+        },
+        "BERR1233": {
+            "schedule": [],
+            "students": {
+                "B1244": "2026-12-29"
+            }
+        }
+    },
+    "lecturer": {
+        "salt": "3719fec75a06fc2e0eaaf96c4c73566a",
+        "hash": "c1c47652cce28c5aa6ddf47d26a1867287181a530cd975f6489a2f553f97b637"
+    }
+}
