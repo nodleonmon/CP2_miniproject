@@ -1,11 +1,12 @@
-"""lecturer_menus.py - everything the lecturer can do."""
+"""This code is for All the lecturer functions."""
+
 from auth import MIN_LENGTH
 from helpers import (DAY_NAMES, parse_day_text, parse_time_text,
                      valid_class_code, valid_id)
 
 
 def create_password(drawing, auth):
-    """Ask twice for a new password. Returns True when it is saved."""
+    """Ask for a new password twice. Return True if saved."""
     first = drawing.prompt_password(
         "New Password", f"Create lecturer password ({MIN_LENGTH}+ characters):")
     if first is None or len(first) < MIN_LENGTH:
@@ -17,9 +18,10 @@ def create_password(drawing, auth):
 
 
 def login(drawing, auth):
-    """First use creates the password. Afterwards there are 3 tries."""
+    """First time creates a password, after that 3 tries only."""
     if not auth.has_password():
         return create_password(drawing, auth)
+    # for loop gives 3 tries
     for attempt in range(3):
         password = drawing.prompt_password(
             "Lecturer Login", f"Password ({3 - attempt} tries left):")
@@ -30,25 +32,27 @@ def login(drawing, auth):
     return False
 
 
-def ask_class_code(drawing, prompt="Enter class code (e.g. BERR1233):"):
-    """Return a valid class code, or None if cancelled."""
+def ask_class_code(drawing, prompt="Enter class code (e.g. BERR####):"):
+    """Ask until a valid class code is typed, None if cancelled."""
     while True:
         value = drawing.prompt_text("Class Code", prompt)
         if not value:
             return None
         if valid_class_code(value.upper()):
             return value.upper()
-        prompt = "Use 3-12 letters/numbers, e.g. BERR1233:"
+        prompt = "Use 3-12 letters/numbers, e.g. BERR####:"
 
 
 def register_student_menu(drawing, attendance, classes):
+    """Fill in ID, name and class, then save the student."""
+    # keep the typed details until Save is chosen
     draft = {"id": "", "name": "", "code": ""}
     note = ""
     options = [
-        ("Enter Student ID", "e.g. B032310123"),
+        ("Enter Student ID", "e.g. B########"),
         ("Enter Student Name", "Optional full name"),
         ("Enter Class Code", "Optional: add to a class"),
-        ("Save Registration", "Store in data.json"),
+        ("Save Registration", "Store in data"),
         ("Back", "Return to Lecturer menu"),
     ]
     while True:
@@ -57,6 +61,7 @@ def register_student_menu(drawing, attendance, classes):
         choice = drawing.wait_for_menu_choice(
             "REGISTER STUDENT", options, stats_text=stats, esc_choice=5,
             header_colour="#1D4ED8", status_note=note)
+        # if / elif for each menu option
         if choice == 1:
             value = drawing.prompt_text("Student ID", "Enter Student ID:")
             if value and valid_id(value.upper()):
@@ -76,18 +81,20 @@ def register_student_menu(drawing, attendance, classes):
             if draft["code"]:
                 classes.enrol(draft["code"], draft["id"])
             note = f"Saved {draft['id']}!"
+            # clear the form but keep the class for the next student
             draft = {"id": "", "name": "", "code": draft["code"]}
         else:
             return
 
 
 def record_class_menu(drawing, attendance):
-    """Enter student IDs one after another, then show today's attendance."""
+    """Key in student IDs one by one, then show today's attendance."""
     class_code = ask_class_code(drawing)
     if class_code is None:
         return
     ids, names = [], {}
     message = ""
+    # keep taking IDs until blank or DONE
     while True:
         value = drawing.prompt_text(
             "Student ID", f"{message}Class {class_code} - Entry #{len(ids) + 1}"
@@ -95,6 +102,7 @@ def record_class_menu(drawing, attendance):
         if not value or value.upper() == "DONE":
             break
         student_id = value.upper()
+        # check for wrong or repeated ID
         if not valid_id(student_id):
             message = f"Invalid ID: {student_id}\n"
         elif student_id in ids:
@@ -108,12 +116,13 @@ def record_class_menu(drawing, attendance):
                     f"{student_id} is new. Name (blank to skip):")
                 message = f"NEW STUDENT registered: {student_id}\n"
     if ids:
+        # * unpacks the list into separate arguments
         attendance.take_attendance(*ids, class_code=class_code, names=names)
     drawing.today_attendance_view(attendance)
 
 
 def add_slot(drawing, classes):
-    """Ask for one weekly class time. Returns a message for the menu."""
+    """Add a class time and return a message for the menu."""
     code = ask_class_code(drawing)
     if code is None:
         return ""
@@ -122,6 +131,7 @@ def add_slot(drawing, classes):
         drawing.prompt_text("Start", "Start time, 24-hour (e.g. 08:00):") or "")
     end = parse_time_text(
         drawing.prompt_text("End", "End time, 24-hour (e.g. 10:00):") or "")
+    # end time must be later than start time
     if day is None or start is None or end is None or end <= start:
         return "Not saved: check the day and times."
     venue = (drawing.prompt_text("Venue", "Venue (optional):") or "").upper()
@@ -133,6 +143,7 @@ def add_slot(drawing, classes):
 
 
 def remove_slot(drawing, classes):
+    """Remove a class time using its day and start time."""
     code = ask_class_code(drawing)
     if code is None:
         return ""
@@ -143,6 +154,7 @@ def remove_slot(drawing, classes):
 
 
 def timetable_menu(drawing, classes):
+    """Menu to add, remove and view class times."""
     note = ""
     options = [
         ("Add class time", "Day, time and venue"),
@@ -166,8 +178,9 @@ def timetable_menu(drawing, classes):
 
 
 def lecturer_menu(drawing, attendance, classes, auth):
+    """Main menu for the lecturer after login."""
     if not login(drawing, auth):
-        return                                  # wrong password or cancelled
+        return
     options = [
         ("Take attendance", "Enter student IDs"),
         ("Register student", "Add or update a student"),

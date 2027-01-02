@@ -1,4 +1,4 @@
-"""drawing.py - the result screens: calendar and tables."""
+"""Screen results using Turtle graphics."""
 import calendar
 from datetime import date
 
@@ -24,6 +24,7 @@ class Drawing(Window):
         total_pages = max(1, len(pages))
 
         def draw_page(page):
+            """Draw one page of the table."""
             screen, pen = self._ensure_window()
             screen.tracer(0)
             pen.clear()
@@ -55,12 +56,13 @@ class Drawing(Window):
 
     @staticmethod
     def split_pages(subtitle, rows, size=11):
-        """Cut a long list of rows into several (subtitle, rows) pages."""
+        """Cut a long list of rows into page of 11 rows."""
         return [(subtitle, rows[i:i + size])
                 for i in range(0, max(1, len(rows)), size)]
 
-    # ---------- attendance screens ----------
+    # Attendance screens section
     def today_attendance_view(self, attendance):
+        """ Show attended students today"""
         columns = [(-336, "ID"), (-200, "Name"), (220, "Status")]
         pages = []
         for session, record in attendance.today_sessions():
@@ -77,6 +79,7 @@ class Drawing(Window):
                         columns, pages, "No attendance recorded today yet.")
 
     def sessions_view(self, attendance):
+        """Attendance record of every session"""
         columns = [(-336, "ID"), (-225, "Name"), (50, "Class total"),
                    (230, "Status")]
         pages = []
@@ -105,6 +108,7 @@ class Drawing(Window):
                         "No attendance sessions recorded yet.")
 
     def students_view(self, students):
+        """List all registered students"""
         columns = [(-336, "ID"), (-200, "Name"), (210, "Registered")]
         today = date.today().isoformat()
         rows = [((sid, str(info.get("name", "-"))[:30],
@@ -115,13 +119,14 @@ class Drawing(Window):
                         self.split_pages("Green = registered today", rows),
                         "No students registered yet.")
 
-    # ---------- schedule screens ----------
+    
     def schedule_view(self, title, classes, codes=None):
-        """One page per weekday, starting with today."""
+        """Timetable, starting with latest day."""
         columns = [(-336, "Time"), (-160, "Class"), (80, "Venue")]
         today = date.today().weekday()
         pages = []
         for offset in range(7):
+            # goes back to monday after reach sunday.
             day = (today + offset) % 7
             rows = [((f"{start} - {end}", code, venue or "-"), WHITE)
                     for start, end, code, venue in classes.day_slots(day, codes)]
@@ -129,8 +134,9 @@ class Drawing(Window):
             pages.append((label, rows[:11]))
         self.table_view(title, columns, pages, "No classes on this day.")
 
-    # ---------- assignment screens ----------
+   
     def assignments_view(self, student_id, reminders):
+        """Use to show all student's assignments"""
         columns = [(-336, "No"), (-290, "Due date"), (-190, "Course"),
                    (-80, "Assignment"), (210, "Days / status")]
         rows = []
@@ -145,7 +151,7 @@ class Drawing(Window):
                         self.split_pages("", rows), "No assignments found.")
 
     def calendar_view(self, weeks, colours, year, month, student_id=""):
-        """Render a filled-in monthly colour calendar on the Turtle canvas."""
+        """Draw monthly color calendar for assignments"""
         def draw_page(_page):
             screen, pen = self._ensure_window()
             screen.tracer(0)
@@ -165,7 +171,7 @@ class Drawing(Window):
                 self._text(
                     pen, left + col * width + width / 2, top + 14, day_name, 12, "#0F172A"
                 )
-
+            # nested loop
             for row, week in enumerate(weeks):
                 for col, day in enumerate(week):
                     x = left + col * width
@@ -179,6 +185,7 @@ class Drawing(Window):
                             pen, x + width / 2, y - height / 2 - 10, str(day), 15, text_col
                         )
 
+            #List of tuples for color legend.
             legend = [
                 ("red", "<=3d Red"),
                 ("yellow", "<=7d Yellow"),

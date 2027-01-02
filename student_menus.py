@@ -1,11 +1,11 @@
-"""student_menus.py - everything the student can do."""
+"""All the student functions."""
 from datetime import date
 
 from helpers import parse_date_text, show_date, valid_id
 
 
 def select_student(drawing, last_id):
-    """Return the chosen student ID, or None to go back."""
+    """Choose a student ID, or None to go back."""
     note = ""
     while True:
         options = [
@@ -28,7 +28,8 @@ def select_student(drawing, last_id):
 
 
 def register_to_class(drawing, attendance, classes, student_id):
-    """Student joins a class the lecturer created. Returns a message."""
+    """Student joins a class. Return a message."""
+    # set difference: classes the student has not joined
     available = sorted(set(classes.data["classes"])
                        - set(classes.classes_of(student_id)))
     if not available:
@@ -41,9 +42,11 @@ def register_to_class(drawing, attendance, classes, student_id):
     code = value.upper()
     if code not in available:
         return f"{code} is not in the list of available classes."
-    if not attendance.is_registered(student_id):       # first time: register
+    # first time user, register the name first
+    if not attendance.is_registered(student_id):
         name = drawing.prompt_text("Your Name", "Enter your name:")
         attendance.register(student_id, name=name)
+    # warn the student if the class time overlaps
     clashes = classes.student_clashes(student_id, code)
     classes.enrol(code, student_id)
     if clashes:
@@ -52,10 +55,12 @@ def register_to_class(drawing, attendance, classes, student_id):
 
 
 def add_assignment_menu(drawing, reminders, student_id):
+    """Fill in course, title and due date, then save."""
+    # keep the typed details until Save is chosen
     draft = {"course": "", "title": "", "due": None}
     note = ""
     options = [
-        ("Enter Course Code", "e.g. BITP1113"),
+        ("Enter Course Code", "e.g. BLHW####"),
         ("Enter Assignment Title", "e.g. Lab 2 Report"),
         ("Enter Due Date", "DD/MM/YYYY"),
         ("Save Reminder", "Store the reminder"),
@@ -78,6 +83,7 @@ def add_assignment_menu(drawing, reminders, student_id):
             value = drawing.prompt_text("Due Date", "Due date (DD/MM/YYYY):")
             if value is None:
                 continue
+            # keep the old date if the new one is invalid
             draft["due"] = parse_date_text(value) or draft["due"]
             note = "" if parse_date_text(value) else "Invalid date."
         elif choice == 4:
@@ -92,10 +98,12 @@ def add_assignment_menu(drawing, reminders, student_id):
 
 
 def colour_calendar(drawing, reminders, student_id):
-    """Returns an error message, or an empty string."""
+    """Ask for the month and show the calendar. Return an error message, or empty text.  """
+
     text = drawing.prompt_text("Month", "Month as MM/YYYY (cancel = this month):")
     today = date.today()
     try:
+        # use this month if the user leaves it empty
         month, year = (map(int, text.split("/")) if text
                        else (today.month, today.year))
         if not (1 <= month <= 12 and 2000 <= year <= 2100):
@@ -108,18 +116,20 @@ def colour_calendar(drawing, reminders, student_id):
 
 
 def submit_assignment(drawing, reminders, student_id):
+    """Remove an assignment that is already submitted."""
     total = len(reminders.get_all(student_id))
     if not total:
         return "No assignments to remove."
     drawing.assignments_view(student_id, reminders)
     number = drawing.prompt_text("Remove", f"Number to remove (1-{total}):")
+    # check it is a number before using int()
     if number and number.isdecimal() and reminders.remove(student_id, int(number)):
         return f"Removed assignment #{number}."
     return "Nothing removed."
 
 
 def student_menu(drawing, attendance, classes, reminders, last_id=""):
-    """Returns the student ID used, so it can be picked again."""
+    """Main menu for student. Return the ID so it can be reused."""
     student_id = select_student(drawing, last_id)
     if not student_id:
         return last_id
@@ -133,6 +143,7 @@ def student_menu(drawing, attendance, classes, reminders, last_id=""):
         ("Back", "Return to main menu"),
     ]
     note = ""
+    # loop the student menu until Back
     while True:
         mine = classes.classes_of(student_id)
         stats = f"{student_id}   |   My classes: {', '.join(mine) or 'none'}"

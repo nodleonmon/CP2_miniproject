@@ -1,20 +1,22 @@
-"""reminders.py - assignment reminders and calendar colours."""
+"""this one is for assignment reminders and calendar colours."""
 import calendar
 from datetime import date
 
 from helpers import show_date
 
+"""Number of days left"""
 RED_DAYS = 3
 YELLOW_DAYS = 7
 
 
 class ReminderManager:
+    """Add, list and remove assignment reminders."""
     def __init__(self, storage, data):
         self.storage = storage
         self.data = data
 
     def add(self, student_id, due, **details):
-        """due is a tuple; **details holds course and title."""
+        """Save a new reminder for this student."""
         reminder = {"due": list(due), **details}
         self.data["reminders"].setdefault(student_id, []).append(reminder)
         self.storage.save(self.data)
@@ -37,6 +39,7 @@ class ReminderManager:
 
     @staticmethod
     def days_left(due):
+        """Due date"""
         return (date(*due) - date.today()).days
 
     def status(self, due):
@@ -52,7 +55,7 @@ class ReminderManager:
             return "UPCOMING", "light blue"
 
     def alert_text(self, student_id):
-        """One-line warning for the student menu."""
+        """Warning message shown in the student menu."""
         items = self.get_all(student_id)
         urgent = [item for item in items
                   if self.status(item[0])[0] in ("RED", "YELLOW")]

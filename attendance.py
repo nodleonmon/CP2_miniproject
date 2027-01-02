@@ -1,42 +1,42 @@
-"""
-attendance.py - student registration, attendance and statistics.
 
-Rules:
-* A student's attendance starts on the day they join the class.
-  Earlier sessions are never counted against them.
-* On that first day they are shown as NEW (green). If they were not marked
-  present on that day, it is not counted as an absence.
-"""
+""" This attendance file is for student registration, attendance and statistics.
+We set it so the code will:
+ Make it when any new student start to join a class,The student's attendance starts on the day they join the class.
+ Session of the class that they miss out will not be counted as absent
+ On that first day they joined.It will make the code show their name as NEW (green).
+If they were not marked present on that day, it is also not counted as an absent. """
+
 from datetime import date
-
 from helpers import valid_id
 
-
-class AttendanceManager:
+class AttendanceManager:  
+    """This code related to everything about students and their attendance"""
     def __init__(self, storage, data, classes):
         self.storage = storage
         self.data = data
         self.classes = classes
 
-    def is_registered(self, student_id):
+    def is_registered(self, student_id): 
+        """It will be true when student ID is saved in the data."""
         return student_id in self.data["students"]
 
-    def name_of(self, student_id):
+    def name_of(self, student_id): 
+        """Code will get the student name or (no name)"""
         return self.data["students"].get(student_id, {}).get("name", "(no name)")
 
-    def register(self, student_id, **details):
-        """Add or update a student record using keyword arguments."""
+    def register(self, student_id, **details):  
+        """This is use when there is a student need to be add or update."""
         record = dict(self.data["students"].get(
             student_id,
             {"name": "(no name)", "registered": date.today().isoformat()}))
         for key, value in details.items():
-            if value:                           # empty answers are ignored
+            if value:   # empty answers will be ignored
                 record[key] = value
         self.data["students"][student_id] = record
         self.storage.save(self.data)
 
     def take_attendance(self, *student_ids, class_code="GENERAL", names=None):
-        """
+        """ ###to be edited
         *student_ids : any number of IDs. New students are registered
         and added to the class automatically.
         Returns (session, present_list, new_list).
@@ -84,8 +84,7 @@ class AttendanceManager:
         joined = self.classes.joined_on(code, student_id)
         return joined is not None and day > joined
 
-    def stats(self, student_id, code, until=None):
-        """(present, absent) in one class, optionally up to one session."""
+    def stats(self, student_id, code, until=None): #Return present or absent for one class
         results = []                            # one True/False per session
         for session, record in sorted(self.data["attendance"].items()):
             if session.split(" ", 1)[1] != code:

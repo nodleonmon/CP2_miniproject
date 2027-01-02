@@ -1,4 +1,4 @@
-"""window.py - the turtle window: drawing tools, input boxes and menus."""
+"""Turtle window: drawing tools, input boxes and menus."""
 import getpass
 import time
 import tkinter
@@ -7,10 +7,11 @@ from tkinter import simpledialog
 
 
 def show_menu(title, *options):
-    """Console fallback menu if the Turtle window is closed."""
+    """Text menu in console, used if the turtle window is closed."""
     print(f"\n{' ' + title + ' ':=^45}")
     for number, option in enumerate(options, start=1):
         print(f"  {number}. {option}")
+    # keep asking until a valid number is entered
     while True:
         choice = input("Choose: ").strip()
         if choice in [str(n) for n in range(1, len(options) + 1)]:
@@ -19,13 +20,14 @@ def show_menu(title, *options):
 
 
 class Window:
-    """Basic turtle drawing and keyboard control."""
 
+    """Basic turtle drawing and keyboard control."""
     def __init__(self):
         self.screen = None
         self.pen = None
 
     def _ensure_window(self, force_setup=False):
+        """Create the turtle screen and pen if not ready yet."""
         try:
             if self.screen is None:
                 self.screen = turtle.Screen()
@@ -47,7 +49,7 @@ class Window:
         return self.screen, self.pen
 
     def _box(self, pen, x, y, width, height, colour, border="black", pensize=2):
-        """Draw a filled rectangle with (x, y) as top-left corner."""
+        """Draw a filled rectangle, (x, y) is the top-left corner."""
         pen.penup()
         pen.goto(x, y)
         pen.pendown()
@@ -55,25 +57,28 @@ class Window:
         pen.pencolor(border)
         pen.fillcolor(colour)
         pen.begin_fill()
+        # a rectangle has 4 sides, turn 90 degrees each time
         for side in (width, height, width, height):
             pen.forward(side)
             pen.right(90)
         pen.end_fill()
 
     def _text(self, pen, x, y, message, size=13, colour="black", align="center"):
+        """Write text at position (x, y)."""
         pen.penup()
         pen.goto(x, y)
         pen.pencolor(colour)
         pen.write(message, align=align, font=("Arial", int(size), "bold"))
 
     def _safe(self, draw, *args):
+        """Run a drawing function without crashing if window is closed."""
         try:
             draw(*args)
         except (turtle.Terminator, tkinter.TclError):
             print("(Drawing window is not available.)")
 
     def opening(self):
-        """Turtle splash screen at program startup."""
+        """Turtle opening screen."""
         self._safe(self._opening)
 
     def _opening(self):
@@ -91,6 +96,7 @@ class Window:
         pen.goto(0, -145)
         pen.pendown()
         pen.begin_fill()
+        # draw the circle behind the word READY
         pen.circle(75)
         pen.end_fill()
         self._text(pen, 0, -82, "READY", 16, "#0F172A")
@@ -99,7 +105,7 @@ class Window:
         time.sleep(1.0)
 
     def closing(self):
-        """Turtle goodbye screen at program exit."""
+        """Turtle goodbye screen."""
         self._safe(self._closing)
 
     def _closing(self):
@@ -112,8 +118,10 @@ class Window:
         pen.pendown()
         pen.fillcolor("yellow")
         pen.begin_fill()
+        # yellow circle for the smiley face
         pen.circle(120)
         pen.end_fill()
+        # loop to draw the two eyes
         for x in (-45, 45):
             pen.penup()
             pen.goto(x, 50)
@@ -121,8 +129,9 @@ class Window:
         pen.goto(-60, -10)
         pen.setheading(-60)
         pen.pendown()
+        # arc for the smile
         pen.circle(70, 120)
-        self._text(pen, 0, -170, "Goodbye! Submit on time.", 20)
+        self._text(pen, 0, -170, "Goodbye! Closing class reminder.", 20)
         try:
             time.sleep(1.2)
             turtle.bye()
@@ -130,7 +139,7 @@ class Window:
             pass
 
     def prompt_text(self, title, prompt):
-        """Prompt using a Turtle textinput dialog; returns None if cancelled."""
+        """Ask the user to type something. Return None if cancelled."""
         try:
             screen, _ = self._ensure_window()
             screen.update()
@@ -142,7 +151,7 @@ class Window:
             return text or None
 
     def prompt_password(self, title, prompt):
-        """Like prompt_text, but the typing is shown as ****."""
+        """use for password entry. Same as prompt_text but shows **** when typing."""
         try:
             screen, _ = self._ensure_window()
             screen.update()
@@ -151,11 +160,13 @@ class Window:
                 parent=screen.getcanvas().winfo_toplevel())
             screen.listen()
             return value
+        # use console input if the window is closed
         except (turtle.Terminator, tkinter.TclError):
             return getpass.getpass(f"{prompt} (blank = cancel): ") or None
 
     def _wait_for_dismiss(self, draw_page, total_pages=1, extra_keys=None):
-        """Poll Turtle window with keyboard pagination and dismiss keys."""
+        """Show a result screen. Arrows change page, Enter/Esc go back."""
+        # dictionary so the inner functions can change the values
         state = {"page": 0, "done": False, "closed": False, "busy": False}
         extra_keys = extra_keys or []
 
@@ -170,6 +181,7 @@ class Window:
 
         def prev_page():
             if total_pages > 1:
+                # modulo % makes the page wrap around
                 state["page"] = (state["page"] - 1) % total_pages
                 render()
 
@@ -194,6 +206,7 @@ class Window:
             screen.onkeypress(finish, "Escape")
             screen.onkeypress(finish, "space")
 
+            # wait here until the user presses Enter or Esc
             while not state["done"]:
                 try:
                     screen.update()
@@ -206,6 +219,7 @@ class Window:
         finally:
             try:
                 if self.screen is not None:
+                    # remove the key bindings before leaving
                     for key in bound:
                         self.screen.onkeypress(None, key)
             except (turtle.Terminator, tkinter.TclError):
@@ -221,7 +235,7 @@ class Window:
         header_colour="steel blue",
         status_note="",
     ):
-        """Draw any interactive menu on the Turtle canvas."""
+        """Draw the menu buttons, highlight the selected one."""
         screen, pen = self._ensure_window()
         screen.tracer(0)
         pen.clear()
@@ -234,7 +248,7 @@ class Window:
             self._text(pen, 0, 200, stats_text, 11, "#334155")
 
         count = len(options)
-        # button height, spacing and first position depend on how many there are
+        # button size depends on how many options there are
         if count > 5:
             card_h, gap, start_y = 46, 56, 170
         elif count >= 4:
@@ -242,6 +256,7 @@ class Window:
         else:
             card_h, gap, start_y = 72, 94, 124
 
+        # draw one button for each option
         for idx, (label, subtitle) in enumerate(options):
             is_selected = idx == selected
             top_y = start_y - idx * gap
@@ -283,7 +298,7 @@ class Window:
         esc_choice=None,
         status_note="",
     ):
-        """Wait for keyboard input on the Turtle window."""
+        """Wait for a key press and return the chosen number."""
         count = len(options)
         fallback_esc = count if esc_choice is None else esc_choice
         state = {"selected": 0, "choice": None, "last_key": "", "closed": False}
@@ -328,11 +343,13 @@ class Window:
             screen.listen()
             screen.onkeypress(lambda: move(-1), "Up")
             screen.onkeypress(lambda: move(1), "Down")
+            # bind number keys 1, 2, 3 ... to the options
             for idx in range(count):
                 screen.onkeypress(lambda i=idx: pick(i), str(idx + 1))
             screen.onkeypress(confirm, "Return")
             screen.onkeypress(escape_action, "Escape")
 
+            # wait until an option is chosen
             while state["choice"] is None:
                 try:
                     screen.update()

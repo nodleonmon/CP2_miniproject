@@ -1,63 +1,57 @@
-"""
-classes.py - classes, weekly timetable and class registration.
-
-data["classes"] looks like this:
-{"BERR1233": {"schedule": [{"day": 0, "start": "08:00",
-                            "end": "10:00", "venue": "BK1"}],
-              "students": {"B032310123": "2026-12-29"}}}   <- date joined
-"""
+"""This code use to Manage classes, weekly timetable and class registration."""
 from datetime import date
 
 
 class ClassManager:
+    """Everything about classes."""
     def __init__(self, storage, data):
         self.storage = storage
         self.data = data
 
-    # ---------- classes and registration ----------
     def get(self, code):
-        """Return the class record, creating an empty one if needed."""
+        """Get the class record, make an empty one if it is new."""
+        # setdefault only creates the record if it is missing
         return self.data["classes"].setdefault(
             code, {"schedule": [], "students": {}})
 
     def exists(self, code):
+        """True if the class code is already saved."""
         return code in self.data["classes"]
 
     def enrol(self, code, student_id, joined=None):
-        """Register a student to a class. The first join date is kept."""
+        """Add student into a class. First join date is kept."""
         joined = joined or date.today().isoformat()
         self.get(code)["students"].setdefault(student_id, joined)
         self.storage.save(self.data)
 
     def joined_on(self, code, student_id):
-        """Date the student joined the class, or None."""
+        """Return the date the student joined, or None."""
         record = self.data["classes"].get(code, {})
         return record.get("students", {}).get(student_id)
 
     def classes_of(self, student_id):
+        """Sorted list of the classes this student joined."""
         return sorted(code for code, record in self.data["classes"].items()
                       if student_id in record["students"])
 
-    # ---------- timetable ----------
     def day_slots(self, day, codes=None):
-        """
-        Classes on one weekday (0 = Monday) as a list of tuples
-        (start, end, code, venue), sorted by start time.
-        codes limits the list, e.g. to one student's classes.
-        """
+        """Class times for one day as a list of tuples.codes is used to show only some classes."""
         slots = []
+        # nested loop: every class, then every slot in it
         for code, record in self.data["classes"].items():
             if codes is not None and code not in codes:
                 continue
-            for slot in record["schedule"]:          # nested loop
+            for slot in record["schedule"]:
                 if slot["day"] == day:
                     slots.append((slot["start"], slot["end"], code,
                                   slot["venue"]))
+        # tuples sort by start time first
         return sorted(slots)
 
     def find_clash(self, code, day, start, end, venue):
-        """Same class or same room at an overlapping time."""
+        """Check if same class or same room is used at the same time."""
         for other_start, other_end, other_code, other_venue in self.day_slots(day):
+            # two times overlap if each one starts before the other ends
             overlap = start < other_end and other_start < end
             same_room = venue and venue == other_venue
             if overlap and (other_code == code or same_room):
@@ -65,7 +59,8 @@ class ClassManager:
         return None
 
     def student_clashes(self, student_id, code):
-        """Names of the student's classes that overlap with class `code`."""
+        """Find the student's classes that overlap with this class."""
+        # use set so the class is not compared with itself
         mine = set(self.classes_of(student_id)) - {code}
         clashes = set()
         for slot in self.data["classes"].get(code, {}).get("schedule", []):
@@ -75,25 +70,28 @@ class ClassManager:
         return sorted(clashes)
 
     def add_slot(self, code, **slot):
-        """**slot holds day, start, end and venue."""
+        """Add one class time. **slot takes day, start, end and venue."""
         self.get(code)["schedule"].append(slot)
         self.storage.save(self.data)
 
     def remove_slot(self, code, day, start):
+        """Delete one class time. Return False if not found."""
         schedule = self.data["classes"].get(code, {}).get("schedule", [])
         for slot in schedule:
             if (slot["day"], slot["start"]) == (day, start):
+                # list remove() method
                 schedule.remove(slot)
                 self.storage.save(self.data)
                 return True
         return False
 
-    # ---------- old data ----------
     def upgrade_old_data(self):
-        """The old version had no classes: build them from past attendance."""
+        """Old data has no classes, so build them from attendance."""
+        # skip if already have classes or nothing to convert
         if self.data["classes"] or not self.data["attendance"]:
             return
         for session, record in sorted(self.data["attendance"].items()):
+            # session key looks like "date code",so we are splitting it
             day, code = session.split(" ", 1)
             for student_id in record.get("present", []):
                 info = self.data["students"].get(student_id, {})
